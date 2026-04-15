@@ -26,6 +26,7 @@ class FormMapper extends QBMapper {
 	 */
 	public function __construct(
 		IDBConnection $db,
+		private FormIntegrationMapper $integrationMapper,
 		private QuestionMapper $questionMapper,
 		private ShareMapper $shareMapper,
 		private SubmissionMapper $submissionMapper,
@@ -217,10 +218,11 @@ class FormMapper extends QBMapper {
 	 * @param Form $form The form instance to delete
 	 */
 	public function deleteForm(Form $form): void {
-		// Delete Submissions(incl. Answers), Questions(incl. Options), Shares and Form.
+		// Delete Submissions(incl. Answers), Questions(incl. Options), Shares, Integrations and Form.
 		$this->submissionMapper->deleteByForm($form->getId());
 		$this->shareMapper->deleteByForm($form->getId());
 		$this->questionMapper->deleteByForm($form->getId());
+		$this->integrationMapper->deleteByForm($form->getId());
 		$this->delete($form);
 	}
 }

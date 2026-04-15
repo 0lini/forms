@@ -37,6 +37,16 @@
 				:lockedUntil="lockedUntilFormatted"
 				@update:formProp="onPropertyChange" />
 		</NcAppSidebarTab>
+
+		<NcAppSidebarTab
+			id="forms-integrations"
+			:order="2"
+			:name="t('forms', 'Integrations')">
+			<template #icon>
+				<IconWebhook :size="20" />
+			</template>
+			<IntegrationsSidebarTab :form="form" :locked="isFormLocked" />
+		</NcAppSidebarTab>
 	</NcAppSidebar>
 </template>
 
@@ -47,6 +57,8 @@ import NcAppSidebar from '@nextcloud/vue/components/NcAppSidebar'
 import NcAppSidebarTab from '@nextcloud/vue/components/NcAppSidebarTab'
 import IconSettings from 'vue-material-design-icons/CogOutline.vue'
 import IconShareVariant from 'vue-material-design-icons/ShareVariantOutline.vue'
+import IconWebhook from 'vue-material-design-icons/Webhook.vue'
+import IntegrationsSidebarTab from '../components/SidebarTabs/IntegrationsSidebarTab.vue'
 import SettingsSidebarTab from '../components/SidebarTabs/SettingsSidebarTab.vue'
 import SharingSidebarTab from '../components/SidebarTabs/SharingSidebarTab.vue'
 import ViewsMixin from '../mixins/ViewsMixin.js'
@@ -58,6 +70,8 @@ export default {
 	components: {
 		IconSettings,
 		IconShareVariant,
+		IconWebhook,
+		IntegrationsSidebarTab,
 		NcAppSidebar,
 		NcAppSidebarTab,
 		SharingSidebarTab,

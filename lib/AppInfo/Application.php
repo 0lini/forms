@@ -11,6 +11,8 @@ namespace OCA\Forms\AppInfo;
 
 use OCA\Analytics\Datasource\DatasourceEvent;
 use OCA\Forms\Capabilities;
+use OCA\Forms\Connector\ConnectorRegistry;
+use OCA\Forms\Connector\HttpWebhookConnector;
 use OCA\Forms\FormsMigrator;
 use OCA\Forms\Listener\AnalyticsDatasourceListener;
 use OCA\Forms\Listener\UserDeletedListener;
@@ -47,6 +49,11 @@ class Application extends App implements IBootstrap {
 		$context->registerMiddleware(ThrottleFormAccessMiddleware::class);
 		$context->registerSearchProvider(SearchProvider::class);
 		$context->registerUserMigrator(FormsMigrator::class);
+
+		// Register ConnectorRegistry as a singleton so it is shared across the request
+		$context->registerService(ConnectorRegistry::class, function () {
+			return new ConnectorRegistry();
+		});
 	}
 
 	/**
@@ -54,6 +61,12 @@ class Application extends App implements IBootstrap {
 	 * @param IBootContext $context
 	 */
 	public function boot(IBootContext $context): void {
-		// No boot logic here yet...
+		$container = $context->getAppContainer();
+
+		// Register built-in connectors into the registry.
+		// Third-party apps can do the same in their own boot() via:
+		//   $serverContainer->get(ConnectorRegistry::class)->register(new MyConnector(...));
+		$registry = $container->get(ConnectorRegistry::class);
+		$registry->register($container->get(HttpWebhookConnector::class));
 	}
 }

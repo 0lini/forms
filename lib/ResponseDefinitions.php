@@ -147,6 +147,20 @@ namespace OCA\Forms;
  *   uploadedFileId: int,
  *   fileName: string
  * }
+ *
+ * @psalm-type FormsIntegration = array{
+ *   id: int,
+ *   formId: int,
+ *   connectorClass: string,
+ *   config: array<string, mixed>,
+ *   enabled: bool,
+ *   created: int,
+ * }
+ *
+ * @psalm-type FormsConnectorInfo = array{
+ *   id: string,
+ *   displayName: string,
+ * }
  */
 class ResponseDefinitions {
 }

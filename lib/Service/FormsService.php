@@ -8,8 +8,11 @@
 namespace OCA\Forms\Service;
 
 use OCA\Forms\Activity\ActivityManager;
+use OCA\Forms\Connector\ConnectorRegistry;
 use OCA\Forms\Constants;
+use OCA\Forms\Db\AnswerMapper;
 use OCA\Forms\Db\Form;
+use OCA\Forms\Db\FormIntegrationMapper;
 use OCA\Forms\Db\FormMapper;
 use OCA\Forms\Db\OptionMapper;
 use OCA\Forms\Db\Question;
@@ -53,6 +56,9 @@ class FormsService {
 	public function __construct(
 		IUserSession $userSession,
 		private ActivityManager $activityManager,
+		private AnswerMapper $answerMapper,
+		private ConnectorRegistry $connectorRegistry,
+		private FormIntegrationMapper $integrationMapper,
 		private FormMapper $formMapper,
 		private OptionMapper $optionMapper,
 		private QuestionMapper $questionMapper,
@@ -739,6 +745,58 @@ class FormsService {
 		}
 
 		$this->eventDispatcher->dispatchTyped(new FormSubmittedEvent($form, $submission));
+
+		// Fire per-form connector integrations
+		$this->fireConnectors($form, $submission);
+	}
+
+	/**
+	 * Fire all enabled connector integrations configured for a form.
+	 * Errors are logged but never re-thrown — connectors must not break submissions.
+	 */
+	private function fireConnectors(Form $form, Submission $submission): void {
+		$integrations = $this->integrationMapper->findByForm($form->getId());
+		if (empty($integrations)) {
+			return;
+		}
+
+		// Fetch answers once for all connectors
+		$answers = [];
+		try {
+			foreach ($this->answerMapper->findBySubmission($submission->getId()) as $answer) {
+				$answers[] = $answer->read();
+			}
+		} catch (\Exception $e) {
+			$this->logger->warning(
+				'Could not fetch answers for connector dispatch on submission {submissionId}',
+				['submissionId' => $submission->getId(), 'exception' => $e]
+			);
+		}
+
+		foreach ($integrations as $integration) {
+			if (!$integration->getEnabled()) {
+				continue;
+			}
+
+			$connectorId = $integration->getConnectorClass();
+			$connector = $this->connectorRegistry->get($connectorId);
+			if ($connector === null) {
+				$this->logger->warning(
+					'Unknown connector {connectorId} for form {formId}, skipping',
+					['connectorId' => $connectorId, 'formId' => $form->getId()]
+				);
+				continue;
+			}
+
+			try {
+				$connector->handle($form, $submission, $answers, $integration->getConfig());
+			} catch (\Throwable $e) {
+				$this->logger->error(
+					'Connector {connectorId} threw an exception for form {formId}',
+					['connectorId' => $connectorId, 'formId' => $form->getId(), 'exception' => $e]
+				);
+			}
+		}
 	}
 
 	/**
